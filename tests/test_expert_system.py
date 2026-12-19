@@ -4,8 +4,9 @@ from app.engine.rules import RULES
 from app.knowledge.profiles import get_profile
 
 
-def run(measures: dict, crop: str = "LETTUCE", local_hour: int | None = None,
-        **predictions) -> tuple[list[str], WorkingMemory]:
+def run(
+    measures: dict, crop: str = "LETTUCE", local_hour: int | None = None, **predictions
+) -> tuple[list[str], WorkingMemory]:
     memory = WorkingMemory()
     for item in diagnose(get_profile(crop), measures, local_hour):
         memory.assert_fact(f"status:{item.parameter}", item.status)

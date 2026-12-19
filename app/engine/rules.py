@@ -88,8 +88,10 @@ RULES: list[Rule] = [
         name="nutrient_lockout",
         title="Bloqueo de nutrientes",
         condition=lambda m: _status(m, "ph") in ("LOW", "HIGH") and _status(m, "tds") in ("OPTIMAL", "HIGH"),
-        message=lambda m: "Hay nutrientes en la solución, pero el pH fuera de rango impide absorberlos. "
-                          "Corrige el pH antes de agregar más nutrientes.",
+        message=lambda m: (
+            "Hay nutrientes en la solución, pero el pH fuera de rango impide absorberlos. "
+            "Corrige el pH antes de agregar más nutrientes."
+        ),
         certainty=0.85,
         salience=20,
         conclude=lambda m: {"lockout": True},
@@ -141,8 +143,10 @@ RULES: list[Rule] = [
         name="ventilation_model",
         title="El modelo recomienda ventilar",
         condition=lambda m: m.get("prediction:ventilation", 0.0) >= 0.7 and not m.has("rule:fungal_risk"),
-        message=lambda m: f"La regresión logística estima {m.get('prediction:ventilation'):.0%} de necesidad de "
-                          "ventilación por la combinación de temperatura y humedad.",
+        message=lambda m: (
+            f"La regresión logística estima {m.get('prediction:ventilation'):.0%} de necesidad de "
+            "ventilación por la combinación de temperatura y humedad."
+        ),
         certainty=0.7,
         salience=10,
     ),
@@ -150,8 +154,10 @@ RULES: list[Rule] = [
         name="sensor_fault",
         title="Posible falla de sensor",
         condition=lambda m: m.get("prediction:anomaly", 0.0) >= 0.8 and _critical_count(m) >= 2,
-        message=lambda m: "La lectura es atípica frente al historial y varias variables están en valores extremos. "
-                          "Revisa la conexión y calibración de los sensores antes de actuar.",
+        message=lambda m: (
+            "La lectura es atípica frente al historial y varias variables están en valores extremos. "
+            "Revisa la conexión y calibración de los sensores antes de actuar."
+        ),
         certainty=0.6,
         salience=5,
         conclude=lambda m: {"sensor_fault": True},
@@ -160,8 +166,9 @@ RULES: list[Rule] = [
         name="critical_state",
         title="Estado crítico",
         condition=lambda m: _critical_count(m) >= 2 and not m.has("sensor_fault"),
-        message=lambda m: f"{_critical_count(m)} variables están en nivel crítico: "
-                          "el cultivo necesita atención inmediata.",
+        message=lambda m: (
+            f"{_critical_count(m)} variables están en nivel crítico: el cultivo necesita atención inmediata."
+        ),
         certainty=0.95,
         salience=0,
     ),
@@ -169,19 +176,23 @@ RULES: list[Rule] = [
         name="compound_stress",
         title="Estrés combinado",
         condition=lambda m: m.has("stress") and (m.has("risk") or m.has("lockout")),
-        message=lambda m: "Varios factores de estrés actúan a la vez; corrige primero el más severo "
-                          "y observa la respuesta.",
+        message=lambda m: (
+            "Varios factores de estrés actúan a la vez; corrige primero el más severo y observa la respuesta."
+        ),
         certainty=0.8,
         salience=-5,
     ),
     Rule(
         name="drying_trend",
         title="Secado acelerado",
-        condition=lambda m: _status(m, "soilMoisture") == "OPTIMAL"
-                            and _approaching(m, "soilMoisture", "MIN") is not None,
-        message=lambda m: "El sustrato se seca rápido: llegará al mínimo en "
-                          f"{_approaching(m, 'soilMoisture', 'MIN'):.1f} h si sigue la tendencia. "
-                          "Conviene regar pronto.",
+        condition=lambda m: (
+            _status(m, "soilMoisture") == "OPTIMAL" and _approaching(m, "soilMoisture", "MIN") is not None
+        ),
+        message=lambda m: (
+            "El sustrato se seca rápido: llegará al mínimo en "
+            f"{_approaching(m, 'soilMoisture', 'MIN'):.1f} h si sigue la tendencia. "
+            "Conviene regar pronto."
+        ),
         certainty=0.75,
         salience=12,
         conclude=lambda m: {"trend": "drying"},
@@ -189,10 +200,13 @@ RULES: list[Rule] = [
     Rule(
         name="heat_building",
         title="Calor en aumento",
-        condition=lambda m: _status(m, "temperature") == "OPTIMAL"
-                            and _approaching(m, "temperature", "MAX") is not None,
-        message=lambda m: f"La temperatura sube y pasará el máximo en {_approaching(m, 'temperature', 'MAX'):.1f} h: "
-                          "ventila o aleja el cultivo del sol antes de que llegue.",
+        condition=lambda m: (
+            _status(m, "temperature") == "OPTIMAL" and _approaching(m, "temperature", "MAX") is not None
+        ),
+        message=lambda m: (
+            f"La temperatura sube y pasará el máximo en {_approaching(m, 'temperature', 'MAX'):.1f} h: "
+            "ventila o aleja el cultivo del sol antes de que llegue."
+        ),
         certainty=0.7,
         salience=12,
         conclude=lambda m: {"trend": "heating"},
@@ -200,10 +214,15 @@ RULES: list[Rule] = [
     Rule(
         name="learned_drying",
         title="Riego probable en la próxima hora",
-        condition=lambda m: _status(m, "soilMoisture") == "OPTIMAL" and _learned(m, "needs_water") >= LEARNED_CERTAINTY
-                            and not m.has("rule:drying_trend"),
-        message=lambda m: f"Lo aprendido de los cultivos de esta especie da {_learned(m, 'needs_water'):.0%} de "
-                          "probabilidad de que el sustrato baje del mínimo en la próxima hora.",
+        condition=lambda m: (
+            _status(m, "soilMoisture") == "OPTIMAL"
+            and _learned(m, "needs_water") >= LEARNED_CERTAINTY
+            and not m.has("rule:drying_trend")
+        ),
+        message=lambda m: (
+            f"Lo aprendido de los cultivos de esta especie da {_learned(m, 'needs_water'):.0%} de "
+            "probabilidad de que el sustrato baje del mínimo en la próxima hora."
+        ),
         certainty=0.7,
         salience=11,
         conclude=lambda m: {"trend": "drying"},
@@ -211,10 +230,15 @@ RULES: list[Rule] = [
     Rule(
         name="learned_heat",
         title="Calor probable en la próxima hora",
-        condition=lambda m: _status(m, "temperature") == "OPTIMAL" and _learned(m, "overheat") >= LEARNED_CERTAINTY
-                            and not m.has("rule:heat_building"),
-        message=lambda m: f"Lo aprendido de los cultivos de esta especie da {_learned(m, 'overheat'):.0%} de "
-                          "probabilidad de que la temperatura pase del máximo en la próxima hora.",
+        condition=lambda m: (
+            _status(m, "temperature") == "OPTIMAL"
+            and _learned(m, "overheat") >= LEARNED_CERTAINTY
+            and not m.has("rule:heat_building")
+        ),
+        message=lambda m: (
+            f"Lo aprendido de los cultivos de esta especie da {_learned(m, 'overheat'):.0%} de "
+            "probabilidad de que la temperatura pase del máximo en la próxima hora."
+        ),
         certainty=0.65,
         salience=11,
         conclude=lambda m: {"trend": "heating"},
@@ -223,8 +247,10 @@ RULES: list[Rule] = [
         name="unusual_pattern",
         title="Combinación poco habitual",
         condition=lambda m: m.has("learned:unusual") and not m.has("sensor_fault"),
-        message=lambda m: "Esta combinación de valores casi nunca se ha visto en los cultivos de la especie. "
-                          "Si nada cambió en el cultivo, revisa los sensores.",
+        message=lambda m: (
+            "Esta combinación de valores casi nunca se ha visto en los cultivos de la especie. "
+            "Si nada cambió en el cultivo, revisa los sensores."
+        ),
         certainty=0.6,
         salience=4,
     ),
@@ -232,8 +258,10 @@ RULES: list[Rule] = [
         name="rain_outside",
         title="Está lloviendo",
         condition=lambda m: _raining(m),
-        message=lambda m: f"Llueve donde está el cultivo ({_outdoor(m)['precipitation']:.1f} mm): la lluvia riega "
-                          "por ti. Si el sustrato se encharca, cúbrelo o revisa el drenaje.",
+        message=lambda m: (
+            f"Llueve donde está el cultivo ({_outdoor(m)['precipitation']:.1f} mm): la lluvia riega "
+            "por ti. Si el sustrato se encharca, cúbrelo o revisa el drenaje."
+        ),
         certainty=0.9,
         salience=8,
         conclude=lambda m: {"raining": True},
@@ -242,11 +270,15 @@ RULES: list[Rule] = [
         name="sensor_vs_outside",
         title="El sensor no coincide con el clima",
         condition=lambda m: _sensor_gap(m) is not None,
-        message=lambda m: (f"El sensor marca {m.get('value:temperature'):.1f} °C y afuera hay "
-                           f"{_outdoor(m)['temperature']:.1f} °C. "
-                           + ("Si le da el sol directo al sensor, dale sombra para que mida el aire."
-                              if _sensor_gap(m) > 0 and _outdoor(m).get("radiation", 0) >= 400
-                              else "Revisa el sensor o confirma que el cultivo sí está al aire libre.")),
+        message=lambda m: (
+            f"El sensor marca {m.get('value:temperature'):.1f} °C y afuera hay "
+            f"{_outdoor(m)['temperature']:.1f} °C. "
+            + (
+                "Si le da el sol directo al sensor, dale sombra para que mida el aire."
+                if _sensor_gap(m) > 0 and _outdoor(m).get("radiation", 0) >= 400
+                else "Revisa el sensor o confirma que el cultivo sí está al aire libre."
+            )
+        ),
         certainty=0.6,
         salience=6,
     ),
@@ -254,17 +286,19 @@ RULES: list[Rule] = [
         name="night_rest",
         title="Descanso nocturno",
         condition=lambda m: _status(m, "brightness") == "REST",
-        message=lambda m: "La planta está en su periodo de oscuridad: no hace falta encender la luz ultravioleta "
-                          "hasta la mañana.",
+        message=lambda m: (
+            "La planta está en su periodo de oscuridad: no hace falta encender la luz ultravioleta hasta la mañana."
+        ),
         certainty=1.0,
         salience=-10,
     ),
     Rule(
         name="ideal_conditions",
         title="Condiciones ideales",
-        condition=lambda m: all(value in ("OPTIMAL", "REST") for name, value in m.facts.items()
-                                if name.startswith("status:"))
-                            and any(name.startswith("status:") for name in m.facts),
+        condition=lambda m: (
+            all(value in ("OPTIMAL", "REST") for name, value in m.facts.items() if name.startswith("status:"))
+            and any(name.startswith("status:") for name in m.facts)
+        ),
         message=lambda m: "Todas las variables medidas están en su rango ideal. ¡Buen trabajo!",
         certainty=1.0,
         salience=-10,

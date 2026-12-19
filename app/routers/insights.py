@@ -12,16 +12,24 @@ from app.services.insights import analyze
 router = APIRouter(prefix="/v1", tags=["Asistente"], dependencies=[Depends(require_service_token)])
 
 
-@router.post("/insights", response_model=InsightResponse, summary="Evaluar una lectura",
-             description="Diagnóstico por variable, conclusiones del sistema experto, índice difuso de salud, "
-                         "predicciones de los modelos y acciones del agente.")
+@router.post(
+    "/insights",
+    response_model=InsightResponse,
+    summary="Evaluar una lectura",
+    description="Diagnóstico por variable, conclusiones del sistema experto, índice difuso de salud, "
+    "predicciones de los modelos y acciones del agente.",
+)
 def insights(payload: InsightRequest, request: Request) -> InsightResponse:
     return analyze(payload, request.app.state.models, getattr(request.app.state, "learning", None))
 
 
-@router.post("/fleet", response_model=FleetResponse, summary="Analizar todos los cultivos",
-             description="Ranking por salud, problemas compartidos del entorno, grupos por condiciones similares "
-                         "(K-Means) y acciones agregadas por actuador para aplicarlas en bloque.")
+@router.post(
+    "/fleet",
+    response_model=FleetResponse,
+    summary="Analizar todos los cultivos",
+    description="Ranking por salud, problemas compartidos del entorno, grupos por condiciones similares "
+    "(K-Means) y acciones agregadas por actuador para aplicarlas en bloque.",
+)
 def fleet_analysis(payload: FleetRequest) -> FleetResponse:
     return fleet.analyze(payload)
 

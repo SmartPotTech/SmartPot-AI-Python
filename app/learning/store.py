@@ -92,8 +92,17 @@ class ReadingStore:
     def add(self, readings: list[StoredReading]) -> int:
         """Guarda las lecturas nuevas; las repetidas (mismo cultivo y hora) se ignoran."""
         now = time.time()
-        rows = [(crop_key(r.crop_id), r.crop_type, r.measured_at, r.local_hour,
-                 *(r.values.get(column) for column in COLUMNS), now) for r in readings]
+        rows = [
+            (
+                crop_key(r.crop_id),
+                r.crop_type,
+                r.measured_at,
+                r.local_hour,
+                *(r.values.get(column) for column in COLUMNS),
+                now,
+            )
+            for r in readings
+        ]
         placeholders = ", ".join("?" for _ in range(len(COLUMNS) + 5))
         with self._lock:
             before = self._connection.total_changes
@@ -105,7 +114,8 @@ class ReadingStore:
         with self._lock:
             rows = self._connection.execute(
                 "SELECT crop_type, COUNT(*), COUNT(DISTINCT crop_key), MAX(received_at) FROM readings "
-                "GROUP BY crop_type").fetchall()
+                "GROUP BY crop_type"
+            ).fetchall()
         return {row[0]: {"readings": row[1], "crops": row[2], "last_received": row[3]} for row in rows}
 
     def total(self) -> int:
@@ -150,7 +160,9 @@ class ReadingStore:
                 removed += self._connection.execute(
                     "DELETE FROM readings WHERE crop_type = ? AND measured_at < ("
                     "SELECT measured_at FROM readings WHERE crop_type = ? ORDER BY measured_at DESC "
-                    "LIMIT 1 OFFSET ?)", (crop_type, crop_type, max(0, max_rows_per_type - 1))).rowcount
+                    "LIMIT 1 OFFSET ?)",
+                    (crop_type, crop_type, max(0, max_rows_per_type - 1)),
+                ).rowcount
             self._connection.commit()
         return removed
 

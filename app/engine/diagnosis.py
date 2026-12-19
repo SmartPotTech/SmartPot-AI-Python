@@ -42,8 +42,9 @@ def is_rest_hour(hour: int | None) -> bool:
     return hour is not None and (hour >= REST_START_HOUR or hour < REST_END_HOUR)
 
 
-def diagnose(profile: CropProfile, measures: dict[str, float | None],
-             local_hour: int | None = None) -> list[ParameterDiagnosis]:
+def diagnose(
+    profile: CropProfile, measures: dict[str, float | None], local_hour: int | None = None
+) -> list[ParameterDiagnosis]:
     resting = is_rest_hour(local_hour)
     results = []
     for parameter in PARAMETERS:
@@ -54,8 +55,10 @@ def diagnose(profile: CropProfile, measures: dict[str, float | None],
         deviation = rng.deviation(value)
         if resting and parameter == "brightness" and value < rng.min:
             status, severity, deviation = "REST", "OK", 0.0
-            message = (f"Es de noche: la planta descansa y la luz baja ({_fmt(value)} {rng.unit}) es normal "
-                       f"entre las {REST_START_HOUR}:00 y las {REST_END_HOUR}:00.")
+            message = (
+                f"Es de noche: la planta descansa y la luz baja ({_fmt(value)} {rng.unit}) es normal "
+                f"entre las {REST_START_HOUR}:00 y las {REST_END_HOUR}:00."
+            )
         elif deviation == 0:
             status, severity = "OPTIMAL", "OK"
             message = f"{_capitalize(rng.label)} está en el rango ideal ({_fmt(rng.min)}–{_fmt(rng.max)} {rng.unit})."
@@ -63,10 +66,21 @@ def diagnose(profile: CropProfile, measures: dict[str, float | None],
             status = "LOW" if value < rng.min else "HIGH"
             severity = "CRITICAL" if deviation >= CRITICAL_DEVIATION else "WARNING"
             direction = "por debajo" if status == "LOW" else "por encima"
-            message = (f"{_capitalize(rng.label)} ({_fmt(value)} {rng.unit}) está {direction} del rango ideal "
-                       f"({_fmt(rng.min)}–{_fmt(rng.max)} {rng.unit}).")
-        results.append(ParameterDiagnosis(parameter, value, status, severity, round(deviation, 3), message,
-                                          RECOMMENDATIONS.get((parameter, status))))
+            message = (
+                f"{_capitalize(rng.label)} ({_fmt(value)} {rng.unit}) está {direction} del rango ideal "
+                f"({_fmt(rng.min)}–{_fmt(rng.max)} {rng.unit})."
+            )
+        results.append(
+            ParameterDiagnosis(
+                parameter,
+                value,
+                status,
+                severity,
+                round(deviation, 3),
+                message,
+                RECOMMENDATIONS.get((parameter, status)),
+            )
+        )
     return results
 
 

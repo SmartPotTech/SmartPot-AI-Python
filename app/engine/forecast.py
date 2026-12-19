@@ -63,8 +63,11 @@ def forecast(profile: CropProfile, history: list[tuple[datetime, dict[str, float
     origin = points[-1][0]
     results = []
     for parameter in FORECAST_PARAMETERS:
-        series = [((moment - origin).total_seconds() / 3600, measures.get(parameter))
-                  for moment, measures in points if measures.get(parameter) is not None]
+        series = [
+            ((moment - origin).total_seconds() / 3600, measures.get(parameter))
+            for moment, measures in points
+            if measures.get(parameter) is not None
+        ]
         if len(series) < MIN_POINTS:
             continue
         hours = np.array([h for h, _ in series], dtype=float)
@@ -76,8 +79,9 @@ def forecast(profile: CropProfile, history: list[tuple[datetime, dict[str, float
     return results
 
 
-def _describe(profile: CropProfile, parameter: str, current: float, slope: float, intercept: float,
-              agreement: float) -> Forecast:
+def _describe(
+    profile: CropProfile, parameter: str, current: float, slope: float, intercept: float, agreement: float
+) -> Forecast:
     rng = profile.ranges[parameter]
     width = rng.max - rng.min
     expected = intercept + slope * HORIZON_HOURS
@@ -101,14 +105,25 @@ def _describe(profile: CropProfile, parameter: str, current: float, slope: float
     elif hours_to_limit is not None:
         bound = rng.max if limit == "MAX" else rng.min
         verb = "sube" if slope > 0 else "baja"
-        message = (f"{label} {verb} {per_hour}: llegará al {'máximo' if limit == 'MAX' else 'mínimo'} "
-                   f"({_fmt(bound)} {rng.unit}) en {_hours(hours_to_limit)}.")
+        message = (
+            f"{label} {verb} {per_hour}: llegará al {'máximo' if limit == 'MAX' else 'mínimo'} "
+            f"({_fmt(bound)} {rng.unit}) en {_hours(hours_to_limit)}."
+        )
     else:
         verb = "sube" if slope > 0 else "baja"
         message = f"{label} {verb} {per_hour}."
 
-    return Forecast(parameter, round(current, 2), round(slope, 3), round(expected, 2), trend, hours_to_limit,
-                    limit, round(agreement, 2), message)
+    return Forecast(
+        parameter,
+        round(current, 2),
+        round(slope, 3),
+        round(expected, 2),
+        trend,
+        hours_to_limit,
+        limit,
+        round(agreement, 2),
+        message,
+    )
 
 
 def _fmt(value: float) -> str:

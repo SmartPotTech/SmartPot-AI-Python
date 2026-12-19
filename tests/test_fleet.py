@@ -31,8 +31,12 @@ def test_a_single_crop_problem_is_not_shared():
 
 
 def test_crops_are_grouped_by_similar_conditions():
-    crops = [crop("hot1", temperature=29, soilMoisture=35), crop("hot2", temperature=30, soilMoisture=38),
-             crop("ok1"), crop("ok2", temperature=19)]
+    crops = [
+        crop("hot1", temperature=29, soilMoisture=35),
+        crop("hot2", temperature=30, soilMoisture=38),
+        crop("ok1"),
+        crop("ok2", temperature=19),
+    ]
     groups = {tuple(sorted(g.crop_ids)): g for g in analyze_fleet(crops).groups}
     assert ("hot1", "hot2") in groups
     assert ("ok1", "ok2") in groups
@@ -41,8 +45,14 @@ def test_crops_are_grouped_by_similar_conditions():
 
 
 def test_actions_are_merged_by_actuator():
-    result = analyze_fleet([crop("a", soilMoisture=30), crop("b", soilMoisture=40), crop("c"),
-                            crop("d", soilMoisture=30, actuators={"FAN"})])
+    result = analyze_fleet(
+        [
+            crop("a", soilMoisture=30),
+            crop("b", soilMoisture=40),
+            crop("c"),
+            crop("d", soilMoisture=30, actuators={"FAN"}),
+        ]
+    )
     watering = next(a for a in result.actions if a.actuator == "WATER_PUMP")
     assert sorted(watering.crop_ids) == ["a", "b"]
     assert watering.duration_seconds == 30

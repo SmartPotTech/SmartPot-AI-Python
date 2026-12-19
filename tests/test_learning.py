@@ -120,16 +120,22 @@ def test_service_trains_persists_and_reloads(tmp_path):
 def test_live_features_use_the_recent_trend():
     profile = get_profile("LETTUCE")
     history = [(START + i * 300, {"soilMoisture": 72 - i, "temperature": 18.0}) for i in range(6)]
-    features = live_features(profile, {"temperature": 18, "humidity": 60, "brightness": 800, "ph": 6.0,
-                                       "tds": 700, "soilMoisture": 66}, 14, START + 1800, history)
+    features = live_features(
+        profile,
+        {"temperature": 18, "humidity": 60, "brightness": 800, "ph": 6.0, "tds": 700, "soilMoisture": 66},
+        14,
+        START + 1800,
+        history,
+    )
     assert features.shape == (1, 10)
     assert features[0, 8] < 0
 
 
 def test_agent_waters_preventively_when_the_learned_model_is_confident():
     profile = get_profile("LETTUCE")
-    diagnosis = diagnose(profile, {"temperature": 18, "humidity": 60, "brightness": 800, "ph": 6.0, "tds": 700,
-                                   "soilMoisture": 64}, 14)
+    diagnosis = diagnose(
+        profile, {"temperature": 18, "humidity": 60, "brightness": 800, "ph": 6.0, "tds": 700, "soilMoisture": 64}, 14
+    )
     actions = agent.decide(diagnosis, {}, {"learned:needs_water": 0.9}, {"WATER_PUMP"})
     assert [(a.actuator, a.duration_seconds) for a in actions] == [("WATER_PUMP", 10)]
     assert "aprendido" in actions[0].reason
@@ -137,8 +143,17 @@ def test_agent_waters_preventively_when_the_learned_model_is_confident():
 
 
 def test_ingest_endpoint_validates_and_reports(client, auth):
-    body = {"readings": [{"cropId": "c1", "cropType": "LETTUCE", "measuredAt": "2026-09-27T12:00:00Z",
-                          "localHour": 7, "measures": {"temperature": 19, "soilMoisture": 70}}]}
+    body = {
+        "readings": [
+            {
+                "cropId": "c1",
+                "cropType": "LETTUCE",
+                "measuredAt": "2026-09-27T12:00:00Z",
+                "localHour": 7,
+                "measures": {"temperature": 19, "soilMoisture": 70},
+            }
+        ]
+    }
     assert client.post("/v1/learning/readings", json=body).status_code == 401
     response = client.post("/v1/learning/readings", json=body, headers=auth)
     assert response.status_code == 200
@@ -150,30 +165,65 @@ def test_ingest_endpoint_validates_and_reports(client, auth):
 
 def test_insights_report_what_was_learned(client, auth):
     readings = [
-        {"cropId": r.crop_id, "cropType": "LETTUCE", "measuredAt": r.measured_at, "localHour": r.local_hour,
-         "measures": {"temperature": r.values["temperature"], "humidity": r.values["humidity"],
-                      "brightness": r.values["brightness"], "ph": r.values["ph"], "tds": r.values["tds"],
-                      "atmosphere": r.values["atmosphere"], "soilMoisture": r.values["soil_moisture"]}}
+        {
+            "cropId": r.crop_id,
+            "cropType": "LETTUCE",
+            "measuredAt": r.measured_at,
+            "localHour": r.local_hour,
+            "measures": {
+                "temperature": r.values["temperature"],
+                "humidity": r.values["humidity"],
+                "brightness": r.values["brightness"],
+                "ph": r.values["ph"],
+                "tds": r.values["tds"],
+                "atmosphere": r.values["atmosphere"],
+                "soilMoisture": r.values["soil_moisture"],
+            },
+        }
         for r in lettuce_series("api-a") + lettuce_series("api-b", seed=2, start=START + 90)
     ]
-    before = client.post("/v1/insights", json={"cropType": "LETTUCE", "measures": {"soilMoisture": 70}},
-                         headers=auth).json()
+    before = client.post(
+        "/v1/insights", json={"cropType": "LETTUCE", "measures": {"soilMoisture": 70}}, headers=auth
+    ).json()
     assert before["learning"]["source"] == "BASE"
 
     for start in range(0, len(readings), 2000):
-        client.post("/v1/learning/readings", json={"readings": readings[start:start + 2000]}, headers=auth)
+        client.post("/v1/learning/readings", json={"readings": readings[start : start + 2000]}, headers=auth)
     status = client.post("/v1/learning/train", json={"cropType": "LETTUCE"}, headers=auth).json()
     lettuce = next(item for item in status["cropTypes"] if item["cropType"] == "LETTUCE")
     assert {m["task"] for m in lettuce["models"]} == {"needs_water", "overheat", "moisture_1h"}
     assert lettuce["quality"]["score"] > 0.9
 
-    history = [{"temperature": 21, "humidity": 58, "brightness": 1200, "ph": 6.0, "tds": 700,
-                "soilMoisture": 64 - i * 0.6, "measuredAt": f"2026-09-27T17:{i * 5:02d}:00Z"} for i in range(7)]
-    response = client.post("/v1/insights", headers=auth, json={
-        "cropType": "LETTUCE", "localHour": 13, "history": history,
-        "measures": {"temperature": 21, "humidity": 58, "brightness": 1200, "ph": 6.0, "tds": 700,
-                     "soilMoisture": 60.5, "measuredAt": "2026-09-27T17:35:00Z"},
-    }).json()
+    history = [
+        {
+            "temperature": 21,
+            "humidity": 58,
+            "brightness": 1200,
+            "ph": 6.0,
+            "tds": 700,
+            "soilMoisture": 64 - i * 0.6,
+            "measuredAt": f"2026-09-27T17:{i * 5:02d}:00Z",
+        }
+        for i in range(7)
+    ]
+    response = client.post(
+        "/v1/insights",
+        headers=auth,
+        json={
+            "cropType": "LETTUCE",
+            "localHour": 13,
+            "history": history,
+            "measures": {
+                "temperature": 21,
+                "humidity": 58,
+                "brightness": 1200,
+                "ph": 6.0,
+                "tds": 700,
+                "soilMoisture": 60.5,
+                "measuredAt": "2026-09-27T17:35:00Z",
+            },
+        },
+    ).json()
     learning = response["learning"]
     assert learning["source"] == "LEARNED"
     assert learning["state"]["label"]
@@ -204,8 +254,16 @@ def test_ingest_forwards_dates_as_json_to_the_trainer(client, auth, monkeypatch)
     monkeypatch.setenv("SMARTPOT_TRAINER_URL", "http://trainer:8001")
     get_settings.cache_clear()
     try:
-        body = {"readings": [{"cropId": "c1", "cropType": "LETTUCE", "measuredAt": "2026-09-27T12:00:00Z",
-                              "measures": {"temperature": 21.5}}]}
+        body = {
+            "readings": [
+                {
+                    "cropId": "c1",
+                    "cropType": "LETTUCE",
+                    "measuredAt": "2026-09-27T12:00:00Z",
+                    "measures": {"temperature": 21.5},
+                }
+            ]
+        }
         response = client.post("/v1/learning/readings", json=body, headers=auth)
         assert response.status_code == 200, response.text
         assert "2026-09-27T12:00:00" in sent["body"]

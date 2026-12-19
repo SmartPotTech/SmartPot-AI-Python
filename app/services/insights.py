@@ -55,8 +55,9 @@ def analyze(request: InsightRequest, models: ModelRegistry, learning: LearningSe
         if probability is not None:
             memory.assert_fact(f"prediction:{name}", probability)
     for item in forecasts:
-        memory.assert_fact(f"forecast:{item.parameter}", {"trend": item.trend, "limit": item.limit,
-                                                          "hours": item.hours_to_limit})
+        memory.assert_fact(
+            f"forecast:{item.parameter}", {"trend": item.trend, "limit": item.limit, "hours": item.hours_to_limit}
+        )
     place = request.placement
     if place and place.setting:
         memory.assert_fact("placement:setting", place.setting)
@@ -72,35 +73,67 @@ def analyze(request: InsightRequest, models: ModelRegistry, learning: LearningSe
     firings = ENGINE.run(memory)
 
     health = health_index({item.parameter: item.deviation for item in diagnosis})
-    actions = agent.decide(diagnosis, predictions, memory.facts, {a.upper() for a in request.actuators},
-                           resting=is_rest_hour(request.local_hour), forecasts=forecasts)
+    actions = agent.decide(
+        diagnosis,
+        predictions,
+        memory.facts,
+        {a.upper() for a in request.actuators},
+        resting=is_rest_hour(request.local_hour),
+        forecasts=forecasts,
+    )
     sunny = bool(request.weather and request.weather.is_day and request.weather.radiation >= 300)
-    advice = placement.advise(profile, place.setting if place else None, place.exposure if place else None,
-                              diagnosis, sunny_outside=sunny)
+    advice = placement.advise(
+        profile, place.setting if place else None, place.exposure if place else None, diagnosis, sunny_outside=sunny
+    )
 
     return InsightResponse(
         crop_type=profile.type,
         health=Health(index=health.index, level=health.level, label=health.label, by_parameter=health.by_parameter),
-        diagnosis=[Diagnosis(parameter=d.parameter, value=d.value, status=d.status, severity=d.severity,
-                             message=d.message, recommendation=d.recommendation) for d in diagnosis],
-        conclusions=[Conclusion(rule=f.rule, title=f.title, message=f.message, certainty=f.certainty)
-                     for f in firings],
+        diagnosis=[
+            Diagnosis(
+                parameter=d.parameter,
+                value=d.value,
+                status=d.status,
+                severity=d.severity,
+                message=d.message,
+                recommendation=d.recommendation,
+            )
+            for d in diagnosis
+        ],
+        conclusions=[Conclusion(rule=f.rule, title=f.title, message=f.message, certainty=f.certainty) for f in firings],
         predictions=_predictions(predictions),
-        actions=[Action(actuator=a.actuator, action=a.action, duration_seconds=a.duration_seconds, reason=a.reason)
-                 for a in actions],
-        forecasts=[Forecast(parameter=f.parameter, current=f.current, slope_per_hour=f.slope_per_hour,
-                            expected_in_3h=f.expected_in_3h, trend=f.trend, hours_to_limit=f.hours_to_limit,
-                            limit=f.limit, confidence=f.confidence, message=f.message) for f in forecasts],
+        actions=[
+            Action(actuator=a.actuator, action=a.action, duration_seconds=a.duration_seconds, reason=a.reason)
+            for a in actions
+        ],
+        forecasts=[
+            Forecast(
+                parameter=f.parameter,
+                current=f.current,
+                slope_per_hour=f.slope_per_hour,
+                expected_in_3h=f.expected_in_3h,
+                trend=f.trend,
+                hours_to_limit=f.hours_to_limit,
+                limit=f.limit,
+                confidence=f.confidence,
+                message=f.message,
+            )
+            for f in forecasts
+        ],
         learning=learned,
-        placement=PlacementAdvice(level=advice.level, title=advice.title, message=advice.message,
-                                  light_need=advice.light_need, ideal_setting=advice.ideal_setting,
-                                  ideal_exposure=advice.ideal_exposure),
+        placement=PlacementAdvice(
+            level=advice.level,
+            title=advice.title,
+            message=advice.message,
+            light_need=advice.light_need,
+            ideal_setting=advice.ideal_setting,
+            ideal_exposure=advice.ideal_exposure,
+        ),
         summary=_summary(profile, health.index, health.label, diagnosis, len(actions), advice.level == "MOVE"),
     )
 
 
-def _learned(learning: LearningService | None, request: InsightRequest, measures: dict,
-             timed: list) -> Learning | None:
+def _learned(learning: LearningService | None, request: InsightRequest, measures: dict, timed: list) -> Learning | None:
     """Lo aprendido de las lecturas reales de la especie; nunca impide la evaluación."""
     if learning is None:
         return None
@@ -109,12 +142,15 @@ def _learned(learning: LearningService | None, request: InsightRequest, measures
     data = learning.infer(request.crop_type, measures, request.local_hour, moment, history)
     trained_at = data.get("trained_at")
     moisture = data.get("moisture")
-    return Learning.model_validate({
-        **data,
-        "trained_at": datetime.fromtimestamp(trained_at, UTC) if trained_at else None,
-        "moisture": {"expectedIn1h": moisture["expected"], "model": moisture["model"], "mae": moisture["mae"]}
-        if moisture else None,
-    })
+    return Learning.model_validate(
+        {
+            **data,
+            "trained_at": datetime.fromtimestamp(trained_at, UTC) if trained_at else None,
+            "moisture": {"expectedIn1h": moisture["expected"], "model": moisture["model"], "mae": moisture["mae"]}
+            if moisture
+            else None,
+        }
+    )
 
 
 def _utc(moment):
@@ -127,14 +163,17 @@ def _predictions(values: dict[str, float | None]) -> list[Prediction]:
         "ph_correction": ("Necesidad de corregir el pH", "Red neuronal (MLP)"),
         "anomaly": ("Lectura atípica", "Isolation Forest"),
     }
-    return [Prediction(name=name, label=catalog[name][0], probability=round(value, 3), model=catalog[name][1])
-            for name, value in values.items() if value is not None]
+    return [
+        Prediction(name=name, label=catalog[name][0], probability=round(value, 3), model=catalog[name][1])
+        for name, value in values.items()
+        if value is not None
+    ]
 
 
-def _summary(profile: CropProfile, index: float, label: str, diagnosis, action_count: int,
-             move: bool = False) -> str:
-    issues = sorted((d for d in diagnosis if d.status not in ("OPTIMAL", "REST")), key=lambda d: d.deviation,
-                    reverse=True)
+def _summary(profile: CropProfile, index: float, label: str, diagnosis, action_count: int, move: bool = False) -> str:
+    issues = sorted(
+        (d for d in diagnosis if d.status not in ("OPTIMAL", "REST")), key=lambda d: d.deviation, reverse=True
+    )
     text = f"Tu {profile.name.lower()} está en estado «{label}» ({index:.0f}/100)."
     if not issues:
         return text + " Todas las variables medidas están en su rango ideal."

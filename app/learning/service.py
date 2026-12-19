@@ -70,8 +70,13 @@ def fit_type(crop_type: str, series: Series, min_samples: int, current: TypeStat
         cards={task: models[task] for task in ("needs_water", "overheat", "moisture_1h")},
         states=models["states"] or (current.states if current else None),
         anomaly=models["anomaly"] or (current.anomaly if current else None),
-        quality={"rows": report.rows, "completeness": report.completeness, "validity": report.validity,
-                 "outliers": report.outliers, "score": report.score},
+        quality={
+            "rows": report.rows,
+            "completeness": report.completeness,
+            "validity": report.validity,
+            "outliers": report.outliers,
+            "score": report.score,
+        },
         trained_at=time.time(),
         readings_at_training=len(series),
     )
@@ -148,8 +153,9 @@ class LearningService:
             fresh = info["readings"] - done
             if crop_type in self.training:
                 continue
-            if (state is None and info["readings"] >= self.config.min_samples) or \
-                    (state is not None and fresh >= self.config.retrain_every):
+            if (state is None and info["readings"] >= self.config.min_samples) or (
+                state is not None and fresh >= self.config.retrain_every
+            ):
                 due.append(crop_type)
         return due
 
@@ -170,8 +176,13 @@ class LearningService:
             with self._lock:
                 self.types[crop_type] = state
             self._save(crop_type, state)
-            log.info("Aprendizaje de %s: %d lecturas en %.1f s (%s)", crop_type, len(series), time.time() - started,
-                     ", ".join(f"{t}={c.status}" for t, c in state.cards.items()))
+            log.info(
+                "Aprendizaje de %s: %d lecturas en %.1f s (%s)",
+                crop_type,
+                len(series),
+                time.time() - started,
+                ", ".join(f"{t}={c.status}" for t, c in state.cards.items()),
+            )
             return state
         finally:
             with self._lock:
@@ -222,9 +233,7 @@ class LearningService:
             return []
         reloaded = []
         paths = (
-            [self.models_dir / f"{crop_type.upper()}.joblib"]
-            if crop_type
-            else list(self.models_dir.glob("*.joblib"))
+            [self.models_dir / f"{crop_type.upper()}.joblib"] if crop_type else list(self.models_dir.glob("*.joblib"))
         )
         for path in paths:
             if not path.exists():
@@ -242,19 +251,36 @@ class LearningService:
 
     # --- consulta ------------------------------------------------------------------------------------------
 
-    def infer(self, crop_type: str, measures: dict[str, float | None], hour: int | None, moment: float,
-              history: list[tuple[float, dict[str, float | None]]]) -> dict[str, Any]:
+    def infer(
+        self,
+        crop_type: str,
+        measures: dict[str, float | None],
+        hour: int | None,
+        moment: float,
+        history: list[tuple[float, dict[str, float | None]]],
+    ) -> dict[str, Any]:
         profile = get_profile(crop_type)
         readings = int(self.counts().get(crop_type, {}).get("readings", 0))
         state = self.types.get(crop_type)
         name = profile.name.lower()
         if state is None or not state.usable:
-            return {"source": "BASE", "readings": readings, "trained_at": None,
-                    "message": f"Aún aprendo de los cultivos de {name}: hay {readings} lecturas reales y el primer "
-                               f"entrenamiento empieza con {self.config.min_samples}."}
+            return {
+                "source": "BASE",
+                "readings": readings,
+                "trained_at": None,
+                "message": f"Aún aprendo de los cultivos de {name}: hay {readings} lecturas reales y el primer "
+                f"entrenamiento empieza con {self.config.min_samples}.",
+            }
 
-        result: dict[str, Any] = {"source": "LEARNED", "readings": readings, "trained_at": state.trained_at,
-                                  "predictions": [], "moisture": None, "state": None, "anomaly": None}
+        result: dict[str, Any] = {
+            "source": "LEARNED",
+            "readings": readings,
+            "trained_at": state.trained_at,
+            "predictions": [],
+            "moisture": None,
+            "state": None,
+            "anomaly": None,
+        }
         features = live_features(profile, measures, hour, moment, history)
         if features is not None:
             soil_pos = features[0, PARAMETERS.index("soilMoisture")]
@@ -270,27 +296,38 @@ class LearningService:
                     else:
                         probability = float(card.estimator.predict_proba(features)[0, 1])
                         model_name = card.model
-                    result["predictions"].append({"name": task, "label": card.label,
-                                                  "probability": round(probability, 3), "model": model_name,
-                                                  "metric": card.metric, "score": card.holdout})
+                    result["predictions"].append(
+                        {
+                            "name": task,
+                            "label": card.label,
+                            "probability": round(probability, 3),
+                            "model": model_name,
+                            "metric": card.metric,
+                            "score": card.holdout,
+                        }
+                    )
             card = state.cards.get("moisture_1h")
             current = measures.get("soilMoisture")
             if card and card.usable and current is not None:
                 delta = float(card.estimator.predict(features)[0])
-                result["moisture"] = {"expected": round(min(100.0, max(0.0, current + delta)), 1),
-                                      "model": card.model, "mae": card.holdout}
+                result["moisture"] = {
+                    "expected": round(min(100.0, max(0.0, current + delta)), 1),
+                    "model": card.model,
+                    "mae": card.holdout,
+                }
         if features is not None:
-            pos = features[:, :len(PARAMETERS)]
+            pos = features[:, : len(PARAMETERS)]
             if state.states is not None:
                 cluster = state.states.assign(pos)
-                result["state"] = {"label": cluster.label, "description": cluster.description,
-                                   "share": cluster.share}
+                result["state"] = {"label": cluster.label, "description": cluster.description, "share": cluster.share}
             if state.anomaly is not None:
                 score, unusual = state.anomaly.score(pos)
                 result["anomaly"] = {"score": score, "unusual": unusual}
         trained = sum(1 for card in state.cards.values() if card.usable)
-        result["message"] = (f"Aprendido de {readings:,} lecturas reales de {name}".replace(",", ".")
-                             + f": {trained} de 3 modelos supervisados entrenados.")
+        result["message"] = (
+            f"Aprendido de {readings:,} lecturas reales de {name}".replace(",", ".")
+            + f": {trained} de 3 modelos supervisados entrenados."
+        )
         return result
 
     def adapt_online(
@@ -319,23 +356,31 @@ class LearningService:
         for crop_type in sorted(set(counts) | set(self.types)):
             info = counts.get(crop_type, {"readings": 0, "crops": 0})
             state = self.types.get(crop_type)
-            crop_types.append({
-                "crop_type": crop_type,
-                "name": PROFILES[crop_type].name if crop_type in PROFILES else crop_type,
-                "readings": int(info["readings"]),
-                "crops": int(info["crops"]),
-                "new_since_training": int(info["readings"]) - (state.readings_at_training if state else 0),
-                "training": crop_type in self.training,
-                "trained_at": state.trained_at if state else None,
-                "quality": state.quality if state else None,
-                "models": [_card(card) for card in state.cards.values()] if state else [],
-                "states": _states(state.states) if state and state.states else None,
-                "anomaly": {"samples": state.anomaly.samples, "contamination": 0.01}
-                if state and state.anomaly else None,
-            })
-        return {"enabled": True, "persistent": self.store.persistent, "stored_readings": self.store.total(),
-                "min_samples": self.config.min_samples, "retrain_every": self.config.retrain_every,
-                "crop_types": crop_types}
+            crop_types.append(
+                {
+                    "crop_type": crop_type,
+                    "name": PROFILES[crop_type].name if crop_type in PROFILES else crop_type,
+                    "readings": int(info["readings"]),
+                    "crops": int(info["crops"]),
+                    "new_since_training": int(info["readings"]) - (state.readings_at_training if state else 0),
+                    "training": crop_type in self.training,
+                    "trained_at": state.trained_at if state else None,
+                    "quality": state.quality if state else None,
+                    "models": [_card(card) for card in state.cards.values()] if state else [],
+                    "states": _states(state.states) if state and state.states else None,
+                    "anomaly": {"samples": state.anomaly.samples, "contamination": 0.01}
+                    if state and state.anomaly
+                    else None,
+                }
+            )
+        return {
+            "enabled": True,
+            "persistent": self.store.persistent,
+            "stored_readings": self.store.total(),
+            "min_samples": self.config.min_samples,
+            "retrain_every": self.config.retrain_every,
+            "crop_types": crop_types,
+        }
 
 
 def _plain(value: Any) -> Any:
@@ -344,26 +389,42 @@ def _plain(value: Any) -> Any:
 
 def _card(card: ModelCard) -> dict[str, Any]:
     return {
-        "task": card.task, "label": card.label, "status": card.status, "reason": card.reason,
-        "metric": card.metric, "model": card.model, "score": card.score, "std": card.std, "holdout": card.holdout,
-        "baseline": card.baseline, "samples": card.samples, "positives": card.positives, "version": card.version,
-        "trained_at": card.trained_at, "params": {k: _plain(v) for k, v in card.params.items()},
-        "candidates": [{"model": c.model, "score": _nan_to_none(c.score), "std": _nan_to_none(c.std)}
-                       for c in card.candidates],
+        "task": card.task,
+        "label": card.label,
+        "status": card.status,
+        "reason": card.reason,
+        "metric": card.metric,
+        "model": card.model,
+        "score": card.score,
+        "std": card.std,
+        "holdout": card.holdout,
+        "baseline": card.baseline,
+        "samples": card.samples,
+        "positives": card.positives,
+        "version": card.version,
+        "trained_at": card.trained_at,
+        "params": {k: _plain(v) for k, v in card.params.items()},
+        "candidates": [
+            {"model": c.model, "score": _nan_to_none(c.score), "std": _nan_to_none(c.std)} for c in card.candidates
+        ],
     }
 
 
 def _states(states: StatesModel) -> dict[str, Any]:
-    return {"k": states.k, "silhouette": states.silhouette,
-            "clusters": [{"label": c.label, "description": c.description, "share": c.share}
-                         for c in states.clusters]}
+    return {
+        "k": states.k,
+        "silhouette": states.silhouette,
+        "clusters": [{"label": c.label, "description": c.description, "share": c.share} for c in states.clusters],
+    }
 
 
 def _nan_to_none(value: float | None) -> float | None:
     return None if value is None or np.isnan(value) else value
 
 
-def to_stored(crop_id: str, crop_type: str, measured_at: float, local_hour: int | None,
-              measures: dict[str, float | None]) -> StoredReading:
-    return StoredReading(crop_id=crop_id, crop_type=crop_type, measured_at=measured_at, local_hour=local_hour,
-                         values=to_store(measures))
+def to_stored(
+    crop_id: str, crop_type: str, measured_at: float, local_hour: int | None, measures: dict[str, float | None]
+) -> StoredReading:
+    return StoredReading(
+        crop_id=crop_id, crop_type=crop_type, measured_at=measured_at, local_hour=local_hour, values=to_store(measures)
+    )

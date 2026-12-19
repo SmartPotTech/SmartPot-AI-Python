@@ -48,8 +48,10 @@ def test_grpc_keeps_zero_readings_and_missing_sensors(client, auth, stub):
 
 
 def test_grpc_fleet_matches_rest(client, auth, stub):
-    crops = [{"id": f"c{i}", "name": f"Lechuga {i}", "cropType": "LETTUCE", "measures": PAYLOAD["measures"]}
-             for i in range(3)]
+    crops = [
+        {"id": f"c{i}", "name": f"Lechuga {i}", "cropType": "LETTUCE", "measures": PAYLOAD["measures"]}
+        for i in range(3)
+    ]
     fleet = {"crops": crops, "localHour": 14}
     rest = client.post("/v1/fleet", json=fleet, headers=auth)
     assert rest.status_code == 200

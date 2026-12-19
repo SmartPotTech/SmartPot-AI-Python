@@ -143,8 +143,7 @@ async def train(
 @router.delete(
     "/crops/{crop_id}",
     summary="Olvidar un cultivo",
-    description="Borra las lecturas de un cultivo eliminado; los modelos lo dejan de usar en el próximo "
-    "entrenamiento.",
+    description="Borra las lecturas de un cultivo eliminado; los modelos lo dejan de usar en el próximo entrenamiento.",
 )
 async def forget(
     crop_id: str,

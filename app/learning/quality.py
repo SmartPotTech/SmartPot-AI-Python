@@ -17,8 +17,13 @@ from app.engine.native_bridge import engine
 from app.learning.store import COLUMNS
 
 PHYSICAL = {
-    "temperature": (-20, 60), "humidity": (0, 100), "brightness": (0, 200_000), "ph": (0, 14),
-    "tds": (0, 10_000), "atmosphere": (300, 1_100), "soil_moisture": (0, 100),
+    "temperature": (-20, 60),
+    "humidity": (0, 100),
+    "brightness": (0, 200_000),
+    "ph": (0, 14),
+    "tds": (0, 10_000),
+    "atmosphere": (300, 1_100),
+    "soil_moisture": (0, 100),
 }
 IQR_K = 3.0
 
@@ -54,14 +59,18 @@ def assess_polars(values: np.ndarray) -> QualityReport:
         q1 = c.quantile(0.25, interpolation="linear")
         q3 = c.quantile(0.75, interpolation="linear")
         spread = pl.max_horizontal(q3 - q1, pl.lit(0.02 * (high - low)))
-        outlier_exprs.append(
-            c.is_not_null() & ((c < q1 - IQR_K * spread) | (c > q3 + IQR_K * spread))
-        )
+        outlier_exprs.append(c.is_not_null() & ((c < q1 - IQR_K * spread) | (c > q3 + IQR_K * spread)))
 
-    eval_df = df.lazy().select([
-        pl.all_horizontal(valid_exprs).alias("all_valid"),
-        pl.any_horizontal(outlier_exprs).alias("any_outlier"),
-    ]).collect()
+    eval_df = (
+        df.lazy()
+        .select(
+            [
+                pl.all_horizontal(valid_exprs).alias("all_valid"),
+                pl.any_horizontal(outlier_exprs).alias("any_outlier"),
+            ]
+        )
+        .collect()
+    )
 
     valid_mask = eval_df["all_valid"].to_numpy()
     outlier_mask = eval_df["any_outlier"].to_numpy()

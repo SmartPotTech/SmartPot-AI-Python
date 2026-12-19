@@ -122,8 +122,10 @@ def _shared_issues(results: list[CropResult]) -> list[SharedIssue]:
             share = len(ids) / len(results)
             if len(ids) >= 2 and share >= SHARED_SHARE:
                 text = phrase(parameter, status)
-                message = (f"{text[:1].upper() + text[1:]} en {len(ids)} de {len(results)} cultivos: "
-                           "probablemente es el entorno y no un cultivo en particular.")
+                message = (
+                    f"{text[:1].upper() + text[1:]} en {len(ids)} de {len(results)} cultivos: "
+                    "probablemente es el entorno y no un cultivo en particular."
+                )
                 issues.append(SharedIssue(parameter, status, ids, round(share, 2), message))
     return sorted(issues, key=lambda issue: issue.share, reverse=True)
 
@@ -177,18 +179,23 @@ def _actions(crops: list[CropInput], results: list[CropResult], local_hour: int 
         if not result.diagnosis:
             continue
         for action in agent.decide(result.diagnosis, {}, {}, crop.actuators, resting=is_rest_hour(local_hour)):
-            entry = merged.setdefault((action.actuator, action.action),
-                                      {"duration": action.duration_seconds, "ids": [], "reason": action.reason})
+            entry = merged.setdefault(
+                (action.actuator, action.action),
+                {"duration": action.duration_seconds, "ids": [], "reason": action.reason},
+            )
             entry["ids"].append(crop.id)
             if action.duration_seconds and (entry["duration"] or 0) < action.duration_seconds:
                 entry["duration"] = action.duration_seconds
-    actions = [FleetAction(actuator, action, entry["duration"], entry["ids"], entry["reason"])
-               for (actuator, action), entry in merged.items()]
+    actions = [
+        FleetAction(actuator, action, entry["duration"], entry["ids"], entry["reason"])
+        for (actuator, action), entry in merged.items()
+    ]
     return sorted(actions, key=lambda a: len(a.crop_ids), reverse=True)
 
 
-def _summary(average: float | None, results: list[CropResult], shared: list[SharedIssue],
-             actions: list[FleetAction]) -> str:
+def _summary(
+    average: float | None, results: list[CropResult], shared: list[SharedIssue], actions: list[FleetAction]
+) -> str:
     if average is None:
         return "Todavía no hay lecturas para comparar tus cultivos."
     text = f"Tus {len(results)} cultivos con lecturas promedian {average:.0f}/100 de salud."

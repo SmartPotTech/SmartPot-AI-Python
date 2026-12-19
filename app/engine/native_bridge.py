@@ -292,8 +292,13 @@ class NativeEngine:
         rows, cols = matrix.shape
         if rows == 0 or cols == 0:
             return {
-                "rows": 0, "cols": 0, "completeness": 0.0, "validity": 0.0,
-                "outliers": 0.0, "score": 0.0, "keep": np.zeros(0, dtype=bool)
+                "rows": 0,
+                "cols": 0,
+                "completeness": 0.0,
+                "validity": 0.0,
+                "outliers": 0.0,
+                "score": 0.0,
+                "keep": np.zeros(0, dtype=bool),
             }
 
         if self.tier == "cython" and self.cy_module is not None:

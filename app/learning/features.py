@@ -25,8 +25,13 @@ TARGET_TOLERANCE_SECONDS = 600.0
 # Nombre de cada variable en el almacén.
 STORE_NAMES = {"soilMoisture": "soil_moisture"}
 INDEX = {column: i for i, column in enumerate(COLUMNS)}
-FEATURE_NAMES = (*(f"posicion_{p}" for p in PARAMETERS), "hora_seno", "hora_coseno",
-                 "tendencia_sustrato", "tendencia_temperatura")
+FEATURE_NAMES = (
+    *(f"posicion_{p}" for p in PARAMETERS),
+    "hora_seno",
+    "hora_coseno",
+    "tendencia_sustrato",
+    "tendencia_temperatura",
+)
 STATE_PARAMETERS = PARAMETERS
 
 
@@ -92,11 +97,14 @@ def build(profile: CropProfile, series: Series) -> Dataset:
         pos = positions(profile, values)
         soil_values = values[:, column("soilMoisture")]
         temp_values = values[:, column("temperature")]
-        features = np.column_stack([
-            pos, _hour_features(series.hours[rows], times),
-            _slopes(times, soil_values, soil.max - soil.min),
-            _slopes(times, temp_values, temperature.max - temperature.min),
-        ])
+        features = np.column_stack(
+            [
+                pos,
+                _hour_features(series.hours[rows], times),
+                _slopes(times, soil_values, soil.max - soil.min),
+                _slopes(times, temp_values, temperature.max - temperature.min),
+            ]
+        )
 
         n = times.shape[0]
         water = np.zeros(n)
@@ -125,16 +133,29 @@ def build(profile: CropProfile, series: Series) -> Dataset:
 
     if not blocks:
         empty = np.empty(0)
-        return Dataset(np.empty((0, len(FEATURE_NAMES))), empty, empty, empty.astype(bool), empty,
-                       empty.astype(bool), empty, np.empty((0, len(PARAMETERS))))
+        return Dataset(
+            np.empty((0, len(FEATURE_NAMES))),
+            empty,
+            empty,
+            empty.astype(bool),
+            empty,
+            empty.astype(bool),
+            empty,
+            np.empty((0, len(PARAMETERS))),
+        )
 
     stacked = [np.concatenate([block[k] for block in blocks]) for k in range(8)]
     order = np.argsort(stacked[1], kind="stable")
     return Dataset(*(array[order] for array in stacked))
 
 
-def live_features(profile: CropProfile, measures: dict[str, float | None], hour: int | None, moment: float,
-                  history: list[tuple[float, dict[str, float | None]]]) -> np.ndarray | None:
+def live_features(
+    profile: CropProfile,
+    measures: dict[str, float | None],
+    hour: int | None,
+    moment: float,
+    history: list[tuple[float, dict[str, float | None]]],
+) -> np.ndarray | None:
     """Las mismas variables para la lectura actual, con su historial (segundos epoch, medidas)."""
     values = np.array([[measures.get(p) if measures.get(p) is not None else np.nan for p in camel_columns()]])
     pos = positions(profile, values)
@@ -144,16 +165,19 @@ def live_features(profile: CropProfile, measures: dict[str, float | None], hour:
     times = np.array([t for t, _ in timeline] + [moment])
     soil = profile.ranges["soilMoisture"]
     temperature = profile.ranges["temperature"]
-    soil_series = np.array([_value(m, "soilMoisture") for _, m in timeline] + [measures.get("soilMoisture")],
-                           dtype=float)
-    temp_series = np.array([_value(m, "temperature") for _, m in timeline] + [measures.get("temperature")],
-                           dtype=float)
+    soil_series = np.array(
+        [_value(m, "soilMoisture") for _, m in timeline] + [measures.get("soilMoisture")], dtype=float
+    )
+    temp_series = np.array([_value(m, "temperature") for _, m in timeline] + [measures.get("temperature")], dtype=float)
     hours = np.array([np.nan if hour is None else float(hour)])
-    return np.column_stack([
-        pos, _hour_features(hours, np.array([moment])),
-        _slopes(times, soil_series, soil.max - soil.min)[-1:],
-        _slopes(times, temp_series, temperature.max - temperature.min)[-1:],
-    ])
+    return np.column_stack(
+        [
+            pos,
+            _hour_features(hours, np.array([moment])),
+            _slopes(times, soil_series, soil.max - soil.min)[-1:],
+            _slopes(times, temp_series, temperature.max - temperature.min)[-1:],
+        ]
+    )
 
 
 def camel_columns() -> list[str]:

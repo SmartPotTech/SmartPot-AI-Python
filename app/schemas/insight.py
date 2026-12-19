@@ -32,6 +32,7 @@ class Place(CamelModel):
 
 class Outside(CamelModel):
     """Clima actual del lugar del cultivo."""
+
     temperature: float = Field(ge=-60, le=60)
     humidity: float = Field(ge=0, le=100)
     precipitation: float = Field(0, ge=0, le=500)
@@ -61,8 +62,9 @@ class Health(CamelModel):
     index: float
     level: str
     label: str
-    by_parameter: dict[str, float] = Field(default_factory=dict,
-                                           description="Salud de 0 a 100 de cada variable: explica el índice")
+    by_parameter: dict[str, float] = Field(
+        default_factory=dict, description="Salud de 0 a 100 de cada variable: explica el índice"
+    )
 
 
 class Diagnosis(CamelModel):

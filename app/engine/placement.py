@@ -34,8 +34,13 @@ class PlacementAdvice:
     ideal_exposure: str
 
 
-def advise(profile: CropProfile, setting: str | None, exposure: str | None,
-           diagnosis: list[ParameterDiagnosis], sunny_outside: bool = False) -> PlacementAdvice:
+def advise(
+    profile: CropProfile,
+    setting: str | None,
+    exposure: str | None,
+    diagnosis: list[ParameterDiagnosis],
+    sunny_outside: bool = False,
+) -> PlacementAdvice:
     need = LIGHT_NEEDS[profile.type]
     ideal_setting, ideal_exposure = need.ideal
     name = profile.name.lower()
@@ -46,9 +51,12 @@ def advise(profile: CropProfile, setting: str | None, exposure: str | None,
         return PlacementAdvice(level, title, message, need.level, ideal_setting, ideal_exposure)
 
     if setting is None or exposure is None:
-        return result("UNKNOWN", f"¿Dónde está tu {name}?",
-                      f"{need.note} Indica en Ajustes si está bajo techo o al aire libre y cuánto sol recibe, y el "
-                      "asistente te dirá si el lugar le conviene.")
+        return result(
+            "UNKNOWN",
+            f"¿Dónde está tu {name}?",
+            f"{need.note} Indica en Ajustes si está bajo techo o al aire libre y cuánto sol recibe, y el "
+            "asistente te dirá si el lugar le conviene.",
+        )
 
     sun = SUN_LEVEL[(setting, exposure)]
     place = PLACES[(setting, exposure)]
@@ -60,22 +68,39 @@ def advise(profile: CropProfile, setting: str | None, exposure: str | None,
     ideal_place = PLACES[need.ideal]
     if wants_more_sun:
         suffering = status.get("brightness") == "LOW"
-        move = (f"muével{o} a pleno sol" if setting == "OUTDOOR"
-                else f"sácal{o} al aire libre a pleno sol o, si no se puede, ponl{o} junto a la ventana más soleada")
+        move = (
+            f"muével{o} a pleno sol"
+            if setting == "OUTDOOR"
+            else f"sácal{o} al aire libre a pleno sol o, si no se puede, ponl{o} junto a la ventana más soleada"
+        )
         extra = " Afuera hay sol ahora mismo." if sunny_outside and suffering else ""
         if suffering:
-            return result("MOVE", "Le falta sol",
-                          f"Está {place} y la luz está baja: {move}.{extra} La luz ultravioleta ayuda, pero no "
-                          f"reemplaza al sol. {need.note}")
-        return result("TIP", "Estaría mejor con más sol",
-                      f"Está {place}. {need.note} Hoy está bien; si ves tallos largos y pocas flores, {move}.")
+            return result(
+                "MOVE",
+                "Le falta sol",
+                f"Está {place} y la luz está baja: {move}.{extra} La luz ultravioleta ayuda, pero no "
+                f"reemplaza al sol. {need.note}",
+            )
+        return result(
+            "TIP",
+            "Estaría mejor con más sol",
+            f"Está {place}. {need.note} Hoy está bien; si ves tallos largos y pocas flores, {move}.",
+        )
 
-    suffering = (status.get("temperature") == "HIGH" or status.get("brightness") == "HIGH"
-                 or (status.get("humidity") == "LOW" and status.get("temperature") != "LOW"))
+    suffering = (
+        status.get("temperature") == "HIGH"
+        or status.get("brightness") == "HIGH"
+        or (status.get("humidity") == "LOW" and status.get("temperature") != "LOW")
+    )
     if suffering:
-        return result("MOVE", "Le sobra sol",
-                      f"Está {place} y el calor o el exceso de luz ya se notan: muével{o} {ideal_place} o "
-                      f"cúbrel{o} con una malla de sombra en las horas de más sol. {need.note}")
-    return result("TIP", "Estaría mejor con menos sol",
-                  f"Está {place}. {need.note} Hoy está bien; si ves hojas quemadas o que se espiga, pásal{o} "
-                  f"{ideal_place}.")
+        return result(
+            "MOVE",
+            "Le sobra sol",
+            f"Está {place} y el calor o el exceso de luz ya se notan: muével{o} {ideal_place} o "
+            f"cúbrel{o} con una malla de sombra en las horas de más sol. {need.note}",
+        )
+    return result(
+        "TIP",
+        "Estaría mejor con menos sol",
+        f"Está {place}. {need.note} Hoy está bien; si ves hojas quemadas o que se espiga, pásal{o} {ideal_place}.",
+    )

@@ -9,10 +9,14 @@ from app.engine.model_verifier import compute_blake2b, verify_model_manifest
 
 def test_model_verifier_valid_and_tampered(tmp_path: Path):
     priv_key = ed25519.Ed25519PrivateKey.generate()
-    pub_hex = priv_key.public_key().public_bytes(
-        encoding=serialization.Encoding.Raw,
-        format=serialization.PublicFormat.Raw,
-    ).hex()
+    pub_hex = (
+        priv_key.public_key()
+        .public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        .hex()
+    )
 
     artifact = tmp_path / "model.onnx"
     artifact.write_bytes(b"onnx-model-binary-data")

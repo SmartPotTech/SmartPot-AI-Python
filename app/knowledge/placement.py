@@ -33,16 +33,37 @@ SUN_LOVER = frozenset({3})
 HALF_SHADE = frozenset({1, 2})
 
 LIGHT_NEEDS: dict[str, LightNeed] = {
-    "LETTUCE": LightNeed("PARTIAL_SUN", ("OUTDOOR", "PARTIAL_SUN"), HALF_SHADE,
-                         "La lechuga prefiere media sombra: con sol fuerte se calienta, se espiga y amarga."),
-    "SPINACH": LightNeed("PARTIAL_SUN", ("OUTDOOR", "PARTIAL_SUN"), HALF_SHADE,
-                         "La espinaca crece mejor en media sombra y con clima fresco."),
-    "TOMATO": LightNeed("FULL_SUN", ("OUTDOOR", "FULL_SUN"), SUN_LOVER,
-                        "El tomate es de sol: necesita de 6 a 8 horas de sol directo para florecer y dar fruto."),
-    "PEPPER": LightNeed("FULL_SUN", ("OUTDOOR", "FULL_SUN"), SUN_LOVER,
-                        "El pimentón es de sol: necesita de 6 a 8 horas de sol directo."),
-    "STRAWBERRY": LightNeed("FULL_SUN", ("OUTDOOR", "FULL_SUN"), SUN_LOVER,
-                            "La fresa necesita al menos 6 horas de sol directo para dar frutos dulces."),
-    "BASIL": LightNeed("FULL_SUN", ("OUTDOOR", "FULL_SUN"), SUN_LOVER,
-                       "La albahaca es de sol: con 6 horas de sol directo crece compacta y aromática."),
+    "LETTUCE": LightNeed(
+        "PARTIAL_SUN",
+        ("OUTDOOR", "PARTIAL_SUN"),
+        HALF_SHADE,
+        "La lechuga prefiere media sombra: con sol fuerte se calienta, se espiga y amarga.",
+    ),
+    "SPINACH": LightNeed(
+        "PARTIAL_SUN",
+        ("OUTDOOR", "PARTIAL_SUN"),
+        HALF_SHADE,
+        "La espinaca crece mejor en media sombra y con clima fresco.",
+    ),
+    "TOMATO": LightNeed(
+        "FULL_SUN",
+        ("OUTDOOR", "FULL_SUN"),
+        SUN_LOVER,
+        "El tomate es de sol: necesita de 6 a 8 horas de sol directo para florecer y dar fruto.",
+    ),
+    "PEPPER": LightNeed(
+        "FULL_SUN", ("OUTDOOR", "FULL_SUN"), SUN_LOVER, "El pimentón es de sol: necesita de 6 a 8 horas de sol directo."
+    ),
+    "STRAWBERRY": LightNeed(
+        "FULL_SUN",
+        ("OUTDOOR", "FULL_SUN"),
+        SUN_LOVER,
+        "La fresa necesita al menos 6 horas de sol directo para dar frutos dulces.",
+    ),
+    "BASIL": LightNeed(
+        "FULL_SUN",
+        ("OUTDOOR", "FULL_SUN"),
+        SUN_LOVER,
+        "La albahaca es de sol: con 6 horas de sol directo crece compacta y aromática.",
+    ),
 }

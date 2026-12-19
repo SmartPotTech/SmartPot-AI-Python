@@ -21,6 +21,7 @@ class CropProfileOut(CamelModel):
             type=profile.type,
             name=profile.name,
             description=profile.description,
-            ranges={name: RangeOut(min=r.min, max=r.max, unit=r.unit, label=r.label)
-                    for name, r in profile.ranges.items()},
+            ranges={
+                name: RangeOut(min=r.min, max=r.max, unit=r.unit, label=r.label) for name, r in profile.ranges.items()
+            },
         )

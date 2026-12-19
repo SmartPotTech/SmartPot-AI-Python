@@ -9,8 +9,9 @@ from app.learning.store import StoredReading
 START = 1_790_000_000.0
 
 
-def lettuce_series(crop_id: str, days: float = 3.0, step_minutes: float = 4.0, seed: int = 1,
-                   start: float = START) -> list[StoredReading]:
+def lettuce_series(
+    crop_id: str, days: float = 3.0, step_minutes: float = 4.0, seed: int = 1, start: float = START
+) -> list[StoredReading]:
     rng = random.Random(seed)
     readings = []
     soil = 78.0
@@ -26,11 +27,21 @@ def lettuce_series(crop_id: str, days: float = 3.0, step_minutes: float = 4.0, s
         soil -= (0.12 + 0.35 * daylight) * step_minutes / 4
         if soil < 58:
             soil = 80.0
-        readings.append(StoredReading(
-            crop_id=crop_id, crop_type="LETTUCE", measured_at=moment, local_hour=int(hour),
-            values={"temperature": round(temperature, 1), "humidity": round(humidity, 1),
-                    "brightness": round(brightness), "ph": round(6.0 + rng.gauss(0, 0.05), 2),
-                    "tds": round(700 + rng.gauss(0, 10)), "atmosphere": 1012.0,
-                    "soil_moisture": round(soil + rng.gauss(0, 0.3), 1)},
-        ))
+        readings.append(
+            StoredReading(
+                crop_id=crop_id,
+                crop_type="LETTUCE",
+                measured_at=moment,
+                local_hour=int(hour),
+                values={
+                    "temperature": round(temperature, 1),
+                    "humidity": round(humidity, 1),
+                    "brightness": round(brightness),
+                    "ph": round(6.0 + rng.gauss(0, 0.05), 2),
+                    "tds": round(700 + rng.gauss(0, 10)),
+                    "atmosphere": 1012.0,
+                    "soil_moisture": round(soil + rng.gauss(0, 0.3), 1),
+                },
+            )
+        )
     return readings
